@@ -1,0 +1,143 @@
+GitHub Actions. Ветка main, прогон № 9
+https://github.com/r0kko/pipeline-lab/actions/runs/49473680384/job/152300068220
+d31e76dab21f109a140debdc5f67a19efd84514f
+Шаг «Проверить образ в Trivy» завершён успешно. Выдержка из журнала без отметок времени.
+severity: CRITICAL
+│                                    Target                                    │    Type    │ Vulnerabilities │
+│ local/pipeline-lab:checked (debian 13.8)                                     │   debian   │        0        │
+│ usr/local/lib/python3.12/site-packages/blinker-1.9.0.dist-info/METADATA      │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA        │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/flask-3.0.3.dist-info/METADATA        │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/itsdangerous-2.2.0.dist-info/METADATA │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/jinja2-3.1.6.dist-info/METADATA       │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/markupsafe-3.0.4.dist-info/METADATA   │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA         │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/werkzeug-3.1.9.dist-info/METADATA     │ python-pkg │        0        │
+
+Манифест проверенного образа и публикации в GHCR
+sha256:9c3154eb4edde3f6fde754d78d1c269c1b336ee28853c1c0f1a763fc76dd2b05
+Базовый образ обеих сборок
+python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+Локальный запуск из корня форка на linux/amd64. Для повторения нужны Docker Buildx, Trivy и jq.
+Сверим результаты до обновления и после него. В строках с CVE указаны пакет, установленная и исправленная версии.
+
+$ actionlint -no-color lesson2/task03-trivyignore/ci.yml
+Код возврата: 0
+
+$ shellcheck lesson2/task03-trivyignore/compare.sh
+Код возврата: 0
+
+$ bash lesson2/task03-trivyignore/compare.sh
+Version: 0.77.0
+Vulnerability DB:
+  Version: 2
+  UpdatedAt: 2026-12-15 07:15:34.800201293 +0000 UTC
+  NextUpdate: 2026-12-16 07:15:34.800201193 +0000 UTC
+  DownloadedAt: 2026-12-15 10:20:45.357292 +0000 UTC
+ghcr.io/r0kko/pipeline-lab@sha256:9c3154eb4edde3f6fde754d78d1c269c1b336ee28853c1c0f1a763fc76dd2b05
+До обновления   CRITICAL   exit=0
+Число записей: 0
+До обновления   CRITICAL,HIGH   exit=1
+Число записей: 56
+  HIGH affected: 46
+  HIGH fix_deferred: 1
+  HIGH fixed: 9
+До обновления, --ignore-unfixed   CRITICAL,HIGH   exit=1
+Число записей: 9
+  HIGH fixed: 9
+CVE-2026-136270	libc-bin	2.41-12+deb13u5	2.41-12+deb13u6
+CVE-2026-136270	libc6	2.41-12+deb13u5	2.41-12+deb13u6
+CVE-2026-107494	libssl3t64	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+CVE-2026-124709	libssl3t64	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+CVE-2026-124851	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+CVE-2026-107494	openssl	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+CVE-2026-124709	openssl	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+CVE-2026-107494	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+CVE-2026-124709	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+После обновления   CRITICAL,HIGH   exit=1
+Число записей: 47
+  HIGH affected: 46
+  HIGH fix_deferred: 1
+После обновления, --ignore-unfixed   CRITICAL,HIGH   exit=0
+Число записей: 0
+Код возврата скрипта: 0
+
+Образ из GHCR и копия из кэша JCR. Сверка конфигурации и результатов Trivy.
+GHCR  sha256:5d4f596e26b6128722ca6c31515906d50d803ce529b0518c78e6f1a43a40cf7f
+JCR   sha256:5d4f596e26b6128722ca6c31515906d50d803ce529b0518c78e6f1a43a40cf7f
+Одинаковые 56 записей HIGH, 0 CRITICAL.
+
+Изменённые версии пакетов по отчётам Trivy до и после обновления
+libc-bin	2.41-12+deb13u5	2.41-12+deb13u6
+libc6	2.41-12+deb13u5	2.41-12+deb13u6
+libssl3t64	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+openssl	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+openssl-provider-legacy	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+
+Прогоны GitHub Actions. Параметры и результаты шага Trivy.
+
+№ 11   922bfc0d753f3b1b1e0c8b03fbe85b55209b69e9   failure
+https://github.com/r0kko/pipeline-lab/actions/runs/49518919358
+https://github.com/r0kko/pipeline-lab/actions/runs/49518919358/job/152453062035
+severity: CRITICAL,HIGH
+exit-code: 1
+ignore-unfixed: false
+Total: 56 (HIGH: 56, CRITICAL: 0)
+Отправка образа и присвоение тегов: пропущены
+
+№ 12   8a8cf5a2be47a1fc3176caedbad505c8b92dc2ab   failure
+https://github.com/r0kko/pipeline-lab/actions/runs/49519190480
+https://github.com/r0kko/pipeline-lab/actions/runs/49519190480/job/152453988883
+severity: CRITICAL,HIGH
+ignore-unfixed: true
+exit-code: 1
+Total: 9 (HIGH: 9, CRITICAL: 0)
+Отправка образа и присвоение тегов: пропущены
+
+Пакет, CVE, уровень, статус, установленная версия, версия исправления
+libc-bin	CVE-2026-136270	HIGH	fixed	2.41-12+deb13u5	2.41-12+deb13u6
+libc6	CVE-2026-136270	HIGH	fixed	2.41-12+deb13u5	2.41-12+deb13u6
+libssl3t64	CVE-2026-107494	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+libssl3t64	CVE-2026-124709	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+libzstd1	CVE-2026-124851	HIGH	fixed	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+openssl	CVE-2026-107494	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+openssl	CVE-2026-124709	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+openssl-provider-legacy	CVE-2026-107494	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+openssl-provider-legacy	CVE-2026-124709	HIGH	fixed	3.5.9-1~deb13u1	3.5.10-1~deb13u1
+
+№ 13   042174b8dcf6f3b670b6fb6c2e132f7dc2e45785   success
+https://github.com/r0kko/pipeline-lab/actions/runs/49519447618
+https://github.com/r0kko/pipeline-lab/actions/runs/49519447618/job/152454847533
+severity: CRITICAL,HIGH
+ignore-unfixed: true
+trivyignores: .trivyignore
+exit-code: 1
+│ local/pipeline-lab:checked (debian 13.8)                                     │   debian   │        0        │
+│ usr/local/lib/python3.12/site-packages/blinker-1.9.0.dist-info/METADATA      │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA        │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/flask-3.0.3.dist-info/METADATA        │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/itsdangerous-2.2.0.dist-info/METADATA │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/jinja2-3.1.6.dist-info/METADATA       │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/markupsafe-3.0.4.dist-info/METADATA   │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA         │ python-pkg │        0        │
+│ usr/local/lib/python3.12/site-packages/werkzeug-3.1.9.dist-info/METADATA     │ python-pkg │        0        │
+Отправка образа и присвоение тегов: выполнены
+
+Сверка GitHub Actions с локальным запуском
+В прогонах № 11 и № 12 совпали все 56 и 9 записей соответственно. Сверка включала пакет, CVE, уровень, статус и обе версии.
+Общий базовый образ для трёх прогонов
+python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+Прогон № 13. Проверка образа в GHCR
+Проверенный и опубликованный манифест: sha256:e73da1d67948a079e2700e0ba6d115957641739da7fe6d4d6f5a1feec6086f34
+ghcr.io/r0kko/pipeline-lab:sha-042174b8dcf6f3b670b6fb6c2e132f7dc2e45785   sha256:e73da1d67948a079e2700e0ba6d115957641739da7fe6d4d6f5a1feec6086f34   APP_VERSION=042174b8dcf6f3b670b6fb6c2e132f7dc2e45785
+ghcr.io/r0kko/pipeline-lab:latest   sha256:e73da1d67948a079e2700e0ba6d115957641739da7fe6d4d6f5a1feec6086f34   APP_VERSION=042174b8dcf6f3b670b6fb6c2e132f7dc2e45785
+ghcr.io/r0kko/pipeline-lab:0.1.0   sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633   APP_VERSION=0.1.0
+
+Дополнительная локальная проверка опубликованного манифеста по той же базе Trivy.
+Источник: ghcr.io/r0kko/pipeline-lab@sha256:e73da1d67948a079e2700e0ba6d115957641739da7fe6d4d6f5a1feec6086f34
+Без фильтра: HIGH 47, CRITICAL 0, код возврата 1.
+С --ignore-unfixed: HIGH 0, CRITICAL 0, код возврата 0.
+Все 47 записей совпали с локальной сборкой.
