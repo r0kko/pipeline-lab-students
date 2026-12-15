@@ -1,0 +1,44 @@
+$ actionlint -no-color lesson2/task02-tag-version/ci.yml
+Код возврата: 0
+
+Локальная проверка значения APP_VERSION. Выдержка из вывода того же запуска, что и в задании 5.
+$ bash lesson2/task05-smoke-test/cases.sh
+sha256:27c5eaeba8ba318beaa6ad2e73215b8c665e2ccaa0a0c20386d4797f7e4d9bcb
+GET /health   HTTP 200
+Ожидаемая версия: 0.1.0
+{"status":"ok"}
+{"service":"demo-app","version":"0.1.0"}
+Код возврата: 0
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49473680384
+d31e76dab21f109a140debdc5f67a19efd84514f  2026-12-15T05:46:17Z  success
+  lint-test  success  2026-12-15T05:46:20Z  2026-12-15T05:46:30Z
+  docker  success  2026-12-15T05:46:33Z  2026-12-15T05:47:09Z
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49473854267
+d31e76dab21f109a140debdc5f67a19efd84514f  2026-12-15T05:47:36Z  success
+  lint-test  success  2026-12-15T05:47:39Z  2026-12-15T05:47:46Z
+  docker  success  2026-12-15T05:47:50Z  2026-12-15T05:48:39Z
+
+Загрузка через JCR. Для повтора войдём в localhost:8081 и запустим Compose из корня форка.
+Пути к файлам Compose указаны относительно корня. Перед запуском освободим порт 8080.
+
+docker pull --platform linux/amd64 localhost:8081/docker/r0kko/pipeline-lab:0.1.0
+Digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Status: Downloaded newer image for localhost:8081/docker/r0kko/pipeline-lab:0.1.0
+
+Сверка с GHCR и кэшем Artifactory
+RepoDigest: localhost:8081/docker/r0kko/pipeline-lab@sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+APP_VERSION=0.1.0
+GET /artifactory/api/storage/docker-ghcr-cache/r0kko/pipeline-lab/0.1.0/manifest.json
+HTTP 200, SHA-256 5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+
+docker compose -f lesson2/task02-tag-version/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 up -d --pull never --no-build
+curl -fsS http://localhost:8080/health
+{"status":"ok"}
+curl -fsS http://localhost:8080/
+{"service":"demo-app","version":"0.1.0"}
+docker compose -f lesson2/task02-tag-version/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 ps
+NAME                          IMAGE                                            COMMAND                  SERVICE   CREATED        STATUS        PORTS
+ipr-pipeline-deploy15-app-1   localhost:8081/docker/r0kko/pipeline-lab:0.1.0   "python -m flask --a…"   app       1 second ago   Up 1 second   127.0.0.1:8080->8000/tcp
+docker compose -f lesson2/task02-tag-version/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 down --timeout 3
