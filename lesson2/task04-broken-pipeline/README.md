@@ -1,3 +1,26 @@
+# Три ошибки в broken.yml
+
+1. GitHub указывает на строку 24, но лишние два пробела стоят в строке 26. Выровняем `ruff check app` с соседними шагами.
+
+2. Сборка останавливается с ошибкой `repository name must be lowercase`. Заменим `DEMO-APP` на `pipeline-lab`.
+
+3. После проверки в Trivy реестр отвечает `unauthenticated`. Перед `docker push` добавим `docker/login-action@v3` и передадим `github.actor` и `GITHUB_TOKEN`.
+
+## Проверка в GitHub Actions
+
+В запуске № 4 для коммита `afeb875` обе задачи прошли. Сверим digest из вывода `docker push` с digest индекса в GHCR. Значения совпали. В образе для `linux/amd64` переменная `APP_VERSION` содержит полный SHA коммита.
+
+![Успешный запуск diagnostic с задачами lint-test и docker](diagnostic.png)
+
+```text
+diagnostic-afeb8759978e6b8e67a392362cbf96d943a8bf26
+sha256:b7e717f4f6fc21869e1bedeb122bb9632a6d97a485cb97bb10e309a6121198d9
+```
+
+Удалим временный `broken.yml` коммитом `51c0cfe`. После удаления запустился только основной workflow `ci`. Обе задачи прошли. Исправленную версию сохраним в `fixed.yml`.
+
+<div><hr></div>
+
 # Задание 4. Почините сломанный пайплайн
 
 **Что делаем:** учимся читать чужие ошибки. В файле

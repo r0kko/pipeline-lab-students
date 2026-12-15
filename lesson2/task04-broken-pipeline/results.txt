@@ -1,0 +1,73 @@
+GitHub Actions · .github/workflows/broken.yml
+
+Коммит 83e669dd1e6f3afcf9c2f2313d279eba3a68682c
+Запуск № 1 — https://github.com/r0kko/pipeline-lab/actions/runs/49523620181
+Задачи не запустились.
+Invalid workflow file: .github/workflows/broken.yml
+You have an error in your yaml syntax on line 24
+ci № 14 — success — https://github.com/r0kko/pipeline-lab/actions/runs/49523622824
+
+Коммит c621a9aa49865dc0aad84c919c05f551c0d12f65
+Запуск № 2 — https://github.com/r0kko/pipeline-lab/actions/runs/49523880241
+lint-test: success, Ruff и 3 теста прошли.
+docker: failure, Build image.
+ERROR: failed to build: invalid tag "ghcr.io/r0kko/DEMO-APP:diagnostic-c621a9aa49865dc0aad84c919c05f551c0d12f65": repository name must be lowercase
+Process completed with exit code 1.
+ci № 15 — success — https://github.com/r0kko/pipeline-lab/actions/runs/49523880386
+
+Коммит fb2bba4240b79d9bdf3db1ecacc5259e5348452d
+Запуск № 3 — https://github.com/r0kko/pipeline-lab/actions/runs/49524117424
+lint-test: success, Ruff и 3 теста прошли.
+docker: failure, Push image. Сборка и проверка Trivy прошли.
+error from registry: unauthenticated: User cannot be authenticated with the token provided.
+Process completed with exit code 1.
+ci № 16 — success — https://github.com/r0kko/pipeline-lab/actions/runs/49524117220
+
+Коммит afeb8759978e6b8e67a392362cbf96d943a8bf26
+Запуск № 4 — https://github.com/r0kko/pipeline-lab/actions/runs/49524448843
+lint-test: success, Ruff и 3 теста прошли.
+docker: success, сборка, Trivy, вход в GHCR и публикация прошли.
+Login Succeeded!
+diagnostic-afeb8759978e6b8e67a392362cbf96d943a8bf26: digest: sha256:b7e717f4f6fc21869e1bedeb122bb9632a6d97a485cb97bb10e309a6121198d9 size: 856
+ci № 17 — success — https://github.com/r0kko/pipeline-lab/actions/runs/49524448862
+
+Коммит 51c0cfea4ebedabf546160674060884b8052e5cc
+Временный workflow удалён. В Actions остался только ci.
+ci № 18 — success — https://github.com/r0kko/pipeline-lab/actions/runs/49524900334
+
+Проверка манифестов в GHCR после удаления broken.yml
+
+ghcr.io/r0kko/pipeline-lab:diagnostic-afeb8759978e6b8e67a392362cbf96d943a8bf26
+digest: sha256:b7e717f4f6fc21869e1bedeb122bb9632a6d97a485cb97bb10e309a6121198d9
+APP_VERSION=afeb8759978e6b8e67a392362cbf96d943a8bf26
+
+ghcr.io/r0kko/pipeline-lab:sha-51c0cfea4ebedabf546160674060884b8052e5cc
+digest: sha256:24bdf9aac5e89b9731b09144edfa02861f359f4d0be64391f691169a404ea2ee
+APP_VERSION=51c0cfea4ebedabf546160674060884b8052e5cc
+
+ghcr.io/r0kko/pipeline-lab:latest
+digest: sha256:24bdf9aac5e89b9731b09144edfa02861f359f4d0be64391f691169a404ea2ee
+APP_VERSION=51c0cfea4ebedabf546160674060884b8052e5cc
+
+ghcr.io/r0kko/pipeline-lab:0.1.0
+digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+APP_VERSION=0.1.0
+
+Digest индекса диагностического образа в GHCR совпал с выводом docker push.
+Теги latest и sha-<SHA> последнего коммита указывают на один манифест. Тег 0.1.0 не изменился.
+
+Локальная проверка из корня форка
+
+$ actionlint -no-color templates/ci-broken.yml
+templates/ci-broken.yml:24:8: could not parse as YAML: did not find expected key [syntax-check]
+   |
+24 |           python-version: "3.12"
+   |        ^
+Код возврата: 1
+
+$ docker buildx build --check -t ghcr.io/r0kko/DEMO-APP:8adaaf6 app
+ERROR: failed to build: invalid tag "ghcr.io/r0kko/DEMO-APP:8adaaf6": repository name must be lowercase
+Код возврата: 1
+
+$ actionlint -no-color lesson2/task04-broken-pipeline/fixed.yml
+Код возврата: 0
