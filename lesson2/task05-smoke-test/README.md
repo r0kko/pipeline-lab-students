@@ -1,3 +1,87 @@
+# Smoke-тест опубликованного образа
+
+## Задание smoke в GitHub Actions
+
+После публикации скачаем образ по тегу текущего коммита. Сверим его digest с выходным параметром задачи `docker` и запустим контейнер по этому digest.
+
+```yaml
+smoke:
+  needs: docker
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+    packages: read
+  env:
+    VERSION: ${{ needs.docker.outputs.version }}
+    TAG: ${{ needs.docker.outputs.tag }}
+    DIGEST: ${{ needs.docker.outputs.digest }}
+  steps:
+    - uses: actions/checkout@v4
+    - uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - name: Скачать и проверить версию
+      run: |
+        set -euo pipefail
+        docker pull "$IMAGE:$TAG"
+        docker image inspect "$IMAGE:$TAG" --format '{{json .RepoDigests}}' \
+          | jq -e --arg ref "$IMAGE@$DIGEST" 'index($ref) != null'
+        docker run -d --name smoke -p 127.0.0.1:8000:8000 "$IMAGE@$DIGEST"
+        bash scripts/smoke.sh "$VERSION"
+    - name: Показать лог при ошибке
+      if: failure()
+      run: docker logs smoke
+    - name: Остановить контейнер
+      if: always()
+      run: docker rm -f smoke
+```
+
+## Как проверим версию
+
+Скрипт `scripts/smoke.sh` дождётся ответа `/health`. На запуск дадим до 15 попыток с интервалом в секунду. Проверим в JSON поле `status`, затем сравним `version` из ответа на `GET /` с полным SHA коммита или номером релиза.
+
+В журнале `smoke` из прогона № 19 сверим оба ответа. Версия совпала с SHA коммита `3f06609`.
+
+```text
+{"status":"ok"}
+{"service":"demo-app","version":"3f0660983bccd6ac8672c5868cea50eefd1d52c7"}
+```
+
+## Локальная проверка
+
+Запустим `bash lesson2/task05-smoke-test/cases.sh` на образе из прогона № 18. Сначала передадим правильный SHA, затем другую версию. Для третьей проверки подключим обработчик с HTTP 500 только во втором контейнере.
+
+| Сценарий | HTTP | Попытки | Код smoke |
+| --- | ---: | ---: | ---: |
+| Версия совпала с SHA | 200 | 1 | 0 |
+| Ожидаем версию 0.9.9 | 200 | 1 | 1 |
+| Ошибка на /health | 500 | 15 | 1 |
+
+# Проверка отказа и восстановление /health
+
+## Прогон № 20 · da92ed9
+
+Вернём `{"status":"ok"}` с кодом HTTP 500. Тест `test_health_is_ok` сверяет только JSON, поэтому pytest прошёл. В `smoke` первая попытка закончилась сбросом соединения, а на следующие 14 запросов сервер ответил HTTP 500. Скрипт завершился с кодом 1.
+
+![В GitHub Actions прошли lint-test и docker, а smoke завершился ошибкой](smoke-failure.png)
+
+## Прогон № 21 · b9d29d2
+
+Вернём HTTP 200 и включим обновление `latest`. Сверим версию из ответа с SHA коммита. Все три задачи прошли.
+
+![После восстановления /health все три задачи завершились успешно](smoke-success.png)
+
+```text
+{"status":"ok"}
+{"service":"demo-app","version":"b9d29d25fb77098742883e4c11975a63105b91f3"}
+```
+
+В ходе проверки отказа `latest` остался на версии `3f06609`. После восстановления тег указывает на образ `b9d29d2`.
+
+<div><hr></div>
+
 # Задание 5. Smoke-тест в пайплайне
 
 **Что делаем:** проверяем, что собранный образ не просто существует,

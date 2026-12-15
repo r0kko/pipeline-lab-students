@@ -1,0 +1,109 @@
+GitHub Actions · smoke
+
+Запуск № 19 — https://github.com/r0kko/pipeline-lab/actions/runs/49582208921
+Коммит 3f0660983bccd6ac8672c5868cea50eefd1d52c7
+lint-test: success, Ruff и 3 теста прошли.
+docker: success
+smoke: success — https://github.com/r0kko/pipeline-lab/actions/runs/49582208921/job/152677191614
+Digest: sha256:f6386576286a38290d798dc75a33a80aab11de5c81354e76161514f4e8cb0bc3
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:sha-3f0660983bccd6ac8672c5868cea50eefd1d52c7
+curl: (56) Recv failure: Connection reset by peer
+{"status":"ok"}
+{"service":"demo-app","version":"3f0660983bccd6ac8672c5868cea50eefd1d52c7"}
+GHCR, тег sha-3f0660983bccd6ac8672c5868cea50eefd1d52c7 — sha256:f6386576286a38290d798dc75a33a80aab11de5c81354e76161514f4e8cb0bc3
+GHCR, latest — sha256:f6386576286a38290d798dc75a33a80aab11de5c81354e76161514f4e8cb0bc3
+APP_VERSION у latest — 3f0660983bccd6ac8672c5868cea50eefd1d52c7
+
+Запуск № 20 — https://github.com/r0kko/pipeline-lab/actions/runs/49582571217
+Коммит da92ed9a793bb02e83cf0f16106ea92f01801a31
+lint-test: success, Ruff и 3 теста прошли.
+docker: success
+smoke: failure — https://github.com/r0kko/pipeline-lab/actions/runs/49582571217/job/152678701337
+Digest: sha256:47c0135429a9df73ff081f60110a2f9bfab125b4c205a47131e175aa0a62d7dd
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:sha-da92ed9a793bb02e83cf0f16106ea92f01801a31
+curl: (56) Recv failure: Connection reset by peer
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+Проверка /health не прошла
+Process completed with exit code 1.
+GHCR, тег sha-da92ed9a793bb02e83cf0f16106ea92f01801a31 — sha256:47c0135429a9df73ff081f60110a2f9bfab125b4c205a47131e175aa0a62d7dd
+GHCR, latest — sha256:f6386576286a38290d798dc75a33a80aab11de5c81354e76161514f4e8cb0bc3
+APP_VERSION у latest — 3f0660983bccd6ac8672c5868cea50eefd1d52c7
+
+Запуск № 21 — https://github.com/r0kko/pipeline-lab/actions/runs/49583140528
+Коммит b9d29d25fb77098742883e4c11975a63105b91f3
+lint-test: success, Ruff и 3 теста прошли.
+docker: success
+smoke: success — https://github.com/r0kko/pipeline-lab/actions/runs/49583140528/job/152680793020
+Digest: sha256:a04cee9781057e0b01db28d633dc08a7e1d38f4e60f27ff64e403d3e7c43df41
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:sha-b9d29d25fb77098742883e4c11975a63105b91f3
+curl: (56) Recv failure: Connection reset by peer
+{"status":"ok"}
+{"service":"demo-app","version":"b9d29d25fb77098742883e4c11975a63105b91f3"}
+GHCR, тег sha-b9d29d25fb77098742883e4c11975a63105b91f3 — sha256:a04cee9781057e0b01db28d633dc08a7e1d38f4e60f27ff64e403d3e7c43df41
+GHCR, latest — sha256:a04cee9781057e0b01db28d633dc08a7e1d38f4e60f27ff64e403d3e7c43df41
+APP_VERSION у latest — b9d29d25fb77098742883e4c11975a63105b91f3
+
+Манифесты опубликованных образов совпали с digest сборки и скачивания в smoke.
+Во время проверки HTTP 500 тег latest сохранил предыдущий digest.
+Релиз 0.1.0 — sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633 (без изменений).
+
+Локальная проверка образа из GitHub Actions
+Источник: https://github.com/r0kko/pipeline-lab/actions/runs/49524900334
+Тег: ghcr.io/r0kko/pipeline-lab:sha-51c0cfea4ebedabf546160674060884b8052e5cc
+Digest манифеста: sha256:24bdf9aac5e89b9731b09144edfa02861f359f4d0be64391f691169a404ea2ee
+Платформа: linux/amd64
+APP_VERSION=51c0cfea4ebedabf546160674060884b8052e5cc
+
+$ actionlint -no-color lesson2/task05-smoke-test/ci.yml
+Код возврата команды: 0
+
+$ shellcheck lesson2/task05-smoke-test/smoke.sh lesson2/task05-smoke-test/cases.sh
+Код возврата команды: 0
+
+$ bash lesson2/task05-smoke-test/cases.sh
+Образ: ghcr.io/r0kko/pipeline-lab@sha256:24bdf9aac5e89b9731b09144edfa02861f359f4d0be64391f691169a404ea2ee
+GET /health   HTTP 200
+Ожидаемая версия: 51c0cfea4ebedabf546160674060884b8052e5cc
+{"status":"ok"}
+{"service":"demo-app","version":"51c0cfea4ebedabf546160674060884b8052e5cc"}
+Код возврата: 0
+Ожидаемая версия: 0.9.9
+{"status":"ok"}
+{"service":"demo-app","version":"51c0cfea4ebedabf546160674060884b8052e5cc"}
+Код возврата: 1
+GET /health   HTTP 500
+Ожидаемая версия: 51c0cfea4ebedabf546160674060884b8052e5cc
+Код возврата: 1
+Код возврата команды: 0
+
+Стандартный поток ошибок при HTTP 500 (одинаковые строки сведены в одну)
+15 × curl: (22) The requested URL returned error: 500
+Проверка /health не прошла
+
+Код 0 у cases.sh означает, что во всех трёх случаях код smoke совпал с ожидаемым.
+Для HTTP 500 подключим health-error.py к /app/app.py в режиме только для чтения.
+Исходный образ в GHCR остаётся без изменений.
+
+Проверка трёх вариантов приложения в отдельных состояниях рабочей копии
+Исходный обработчик — GET /health: 200 {"status":"ok"}
+Ruff: All checks passed!
+pytest: 3 passed in 0.44s
+Временный отказ — GET /health: 500 {"status":"ok"}
+Ruff: All checks passed!
+pytest: 3 passed in 0.20s
+После восстановления — GET /health: 200 {"status":"ok"}
+Ruff: All checks passed!
+pytest: 3 passed in 0.21s
