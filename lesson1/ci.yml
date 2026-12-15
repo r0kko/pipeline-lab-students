@@ -1,0 +1,82 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r app/requirements-dev.txt
+      - run: ruff check app
+      - run: pytest app/tests -v
+
+  docker:
+    needs: lint-test
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/r0kko/pipeline-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Собрать образ
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          load: true
+          provenance: false
+          tags: local/pipeline-lab:checked
+          build-args: APP_VERSION=${{ github.sha }}
+      - name: Проверить образ в Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: local/pipeline-lab:checked
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: "1"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Отправить образ по digest без тегов
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          provenance: false
+          build-args: APP_VERSION=${{ github.sha }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      - name: Сверить digest и присвоить теги
+        env:
+          CHECKED_DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          TAGS: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+        run: |
+          set -euo pipefail
+          [[ "$CHECKED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+          test "$CHECKED_DIGEST" = "$DIGEST"
+          ref="$IMAGE@$DIGEST"
+          args=()
+          while IFS= read -r tag; do
+            if [[ -n "$tag" ]]; then
+              args+=(-t "$tag")
+            fi
+          done <<< "$TAGS"
+          test "${#args[@]}" -gt 0
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "$ref"

@@ -1,0 +1,7 @@
+services:
+  app:
+    image: localhost:8081/docker/r0kko/pipeline-lab:latest
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8080:8000"
+    restart: unless-stopped

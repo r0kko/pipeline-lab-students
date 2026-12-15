@@ -1,0 +1,152 @@
+Выполним команды из корня pipeline-lab-students. Для Python используем окружение с зависимостями из app/requirements-dev.txt.
+
+$ ruff check app
+All checks passed!
+Код возврата: 0
+
+$ pytest -q app/tests
+...                                                                      [100%]
+3 passed in 0.35s
+Код возврата: 0
+
+$ actionlint -no-color lesson1/ci.yml
+Код возврата: 0
+
+Прогоны r0kko/pipeline-lab. Время стартов по UTC.
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49300926931
+1716551acce53fcefd9310695e7435f480597d25  2026-12-14T13:47:12Z  success
+  lint-test  success  2026-12-14T13:47:17Z  2026-12-14T13:47:32Z
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49301245764
+f378fe073b256a0e114c8a7c59f35f3d7e1dd96a  2026-12-14T13:48:51Z  success
+  lint-test  success  2026-12-14T13:48:55Z  2026-12-14T13:49:06Z
+  docker  success  2026-12-14T13:49:10Z  2026-12-14T13:49:31Z
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49301437790
+7bba88cf9e35dba353898496ff584db53ec4f93e  2026-12-14T13:49:52Z  failure
+  lint-test  success  2026-12-14T13:49:55Z  2026-12-14T13:50:03Z
+  docker  failure  2026-12-14T13:50:07Z  2026-12-14T13:50:34Z
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49301706143
+616f4b09ecfea522d90916eed1b6ab4ebbc288eb  2026-12-14T13:51:13Z  success
+  lint-test  success  2026-12-14T13:51:16Z  2026-12-14T13:51:27Z
+  docker  success  2026-12-14T13:51:30Z  2026-12-14T13:52:08Z
+
+2026-12-14T13:47:27.8844872Z All checks passed!
+
+2026-12-14T13:47:28.5068194Z ============================== 3 passed in 0.14s ===============================
+
+Сводки из журналов Trivy. Время перед каждой строкой и ANSI-коды терминала опущены.
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┐
+│                                      Target                                      │    Type    │ Vulnerabilities │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ ghcr.io/r0kko/pipeline-lab:7bba88cf9e35dba353898496ff584db53ec4f93e (debian      │   debian   │        9        │
+│ 12.7)                                                                            │            │                 │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/MarkupSafe-2.1.5.dist-info/METADATA        │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/blinker-1.8.2.dist-info/METADATA           │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/click-8.1.8.dist-info/METADATA             │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/flask-3.0.3.dist-info/METADATA             │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/importlib_metadata-8.5.0.dist-info/METADA- │ python-pkg │        0        │
+│ TA                                                                               │            │                 │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/itsdangerous-2.2.0.dist-info/METADATA      │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/jinja2-3.1.6.dist-info/METADATA            │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/pip-23.0.1.dist-info/METADATA              │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/setuptools-57.5.0.dist-info/METADATA       │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/werkzeug-3.0.6.dist-info/METADATA          │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/wheel-0.44.0.dist-info/METADATA            │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.8/site-packages/zipp-3.20.2.dist-info/METADATA             │ python-pkg │        0        │
+└──────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┘
+
+ghcr.io/r0kko/pipeline-lab:7bba88cf9e35dba353898496ff584db53ec4f93e (debian 12.7)
+=================================================================================
+Total: 9 (CRITICAL: 9)
+##[error]Process completed with exit code 1.
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┐
+│                                    Target                                    │    Type    │ Vulnerabilities │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ ghcr.io/r0kko/pipeline-lab:616f4b09ecfea522d90916eed1b6ab4ebbc288eb (debian  │   debian   │        0        │
+│ 13.8)                                                                        │            │                 │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/blinker-1.9.0.dist-info/METADATA      │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA        │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/flask-3.0.3.dist-info/METADATA        │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/itsdangerous-2.2.0.dist-info/METADATA │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/jinja2-3.1.6.dist-info/METADATA       │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/markupsafe-3.0.4.dist-info/METADATA   │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA         │ python-pkg │        0        │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┤
+│ usr/local/lib/python3.12/site-packages/werkzeug-3.1.9.dist-info/METADATA     │ python-pkg │        0        │
+└──────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┘
+
+Локальный интерфейс Artifactory, GET /artifactory/api/system/licenses
+HTTP 200, type: JCR Edition
+
+$ curl -fsS http://127.0.0.1:8081/artifactory/api/system/ping
+OK
+Код возврата: 0
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49303835003
+616c00000827dfd2897a55a9c095f27fc37772f5  2026-12-14T14:02:03Z  failure
+  lint-test  success  2026-12-14T14:02:06Z  2026-12-14T14:02:13Z
+  docker  failure  2026-12-14T14:02:16Z  2026-12-14T14:02:59Z
+
+https://github.com/r0kko/pipeline-lab/actions/runs/49473069246
+e14571c4b778e3bd286e56ca03ce448a39aed416  2026-12-15T05:41:52Z  success
+  lint-test  success  2026-12-15T05:41:59Z  2026-12-15T05:42:06Z
+  docker  success  2026-12-15T05:42:10Z  2026-12-15T05:43:10Z
+
+Первая попытка публикации. Выдержка из журнала Buildx.
+manifest (load)  sha256:8d5a1dbc22c861ceda0e3d7f536db4263fd4bff959a4622490e958b303e5bc4f
+manifest (push)  sha256:8d5a1dbc22c861ceda0e3d7f536db4263fd4bff959a4622490e958b303e5bc4f
+Конфигурация и манифест имеют разные идентификаторы. Код возврата шага сравнения: 1.
+
+Проверенный и опубликованный манифест
+sha256:ff769edc2106706b316a9793d873523ae8e08beebb63b99f20bd9b3240565435
+
+Загрузка через JCR. Для повтора войдём в localhost:8081 и запустим Compose из корня форка.
+Пути к файлам Compose указаны относительно корня. Перед запуском освободим порт 8080.
+
+docker pull --platform linux/amd64 localhost:8081/docker/r0kko/pipeline-lab:latest
+Digest: sha256:9c3154eb4edde3f6fde754d78d1c269c1b336ee28853c1c0f1a763fc76dd2b05
+Status: Downloaded newer image for localhost:8081/docker/r0kko/pipeline-lab:latest
+
+Сверка с GHCR и кэшем Artifactory
+RepoDigest: localhost:8081/docker/r0kko/pipeline-lab@sha256:9c3154eb4edde3f6fde754d78d1c269c1b336ee28853c1c0f1a763fc76dd2b05
+APP_VERSION=d31e76dab21f109a140debdc5f67a19efd84514f
+GET /artifactory/api/storage/docker-ghcr-cache/r0kko/pipeline-lab/latest/manifest.json
+HTTP 200, SHA-256 9c3154eb4edde3f6fde754d78d1c269c1b336ee28853c1c0f1a763fc76dd2b05
+
+docker compose -f lesson1/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 up -d --pull never --no-build
+curl -fsS http://localhost:8080/health
+{"status":"ok"}
+curl -fsS http://localhost:8080/
+{"service":"demo-app","version":"d31e76dab21f109a140debdc5f67a19efd84514f"}
+docker compose -f lesson1/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 ps
+NAME                          IMAGE                                             COMMAND                  SERVICE   CREATED        STATUS        PORTS
+ipr-pipeline-deploy15-app-1   localhost:8081/docker/r0kko/pipeline-lab:latest   "python -m flask --a…"   app       1 second ago   Up 1 second   127.0.0.1:8080->8000/tcp
+docker compose -f lesson1/docker-compose.deploy.yml --project-name ipr-pipeline-deploy15 down --timeout 3

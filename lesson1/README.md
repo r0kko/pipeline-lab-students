@@ -1,3 +1,117 @@
+# Приложение Flask и первый запуск CI
+
+## Исходный код
+
+Разделим код и отчёты. Условия и результаты оставим в `pipeline-lab-students`. Приложение и рабочий процесс GitHub Actions разместим в `r0kko/pipeline-lab`. В первом коммите `358516c` семь файлов, включая Dockerfile и три теста приложения.
+
+![Первый пуш приложения](first-push.png)
+
+## Проверка Python
+
+На Python 3.12 запустим Ruff и pytest. В приложении два маршрута. Тесты сверят статус и тело ответа `/`, а также JSON у `/health`. При отправке коммита `1716551` эти же проверки выполнились на GitHub.
+
+```text
+All checks passed!
+3 passed in 0.14s
+```
+
+![Запуск lint-test на GitHub](tests.png)
+
+# Сборка Docker и проверка CRITICAL
+
+## Запуск после тестов
+
+Свяжем задачи через `needs: lint-test`. В `APP_VERSION` передадим полный SHA коммита. В прогоне `f378fe0` раннер собрал образ на базе `python:3.8-slim`.
+
+![Сборка приложения в GitHub Actions](build.png)
+
+## Почему остановился следующий прогон
+
+Для Trivy зададим уровень CRITICAL и код возврата 1. В прогоне `7bba88c` тесты прошли, а проверка образа завершилась ошибкой. В отчёте Trivy девять записей CRITICAL для пакетов Debian 12.7.
+
+![Отказ Trivy в Actions](trivy-failed.png)
+
+# Результат сканирования образа
+
+## Что показал журнал GitHub Actions
+
+Откроем сводку из шага Trivy в прогоне № 3. Ниже показан фрагмент журнала, полученного через GitHub CLI. В `trivy-3.8.txt` сохранены сводка и код выхода.
+
+![Сводка Trivy из журнала прогона 3](scan.png)
+
+## Смена базового образа
+
+Заменим `FROM python:3.8-slim` на `FROM python:3.12-slim`. В прогоне № 4 обе задачи прошли. В таблице Trivy у Debian 13.8 и проверенных пакетов Python по нулю записей CRITICAL. Проверку HIGH разберём отдельно в задании 3.
+
+![GitHub Actions после обновления образа](trivy-fixed.png)
+
+# Публикация образа в GHCR
+
+## Сверка до присвоения тегов
+
+В первом запуске публикации `616c000` Buildx загрузил образ в реестр без тегов. Код сравнивал digest манифеста с digest конфигурации внутри него. Они относятся к разным объектам. Шаг завершился с кодом 1, поэтому `latest` не появился.
+
+Сравним значение `digest` шага сборки, проверенной Trivy, со значением `digest` шага отправки. Только после совпадения двух манифестов присвоим теги командой `docker buildx imagetools create`.
+
+```bash
+[[ "$CHECKED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+test "$CHECKED_DIGEST" = "$DIGEST"
+ref="$IMAGE@$DIGEST"
+```
+
+После правки прогон `e14571c` завершился успешно. У тегов с полным SHA и `latest` один манифест.
+
+```text
+sha256:ff769edc2106706b316a9793d873523ae8e08beebb63b99f20bd9b3240565435
+```
+
+![Образ и теги в GitHub Container Registry](ghcr.png)
+
+## Стенд JFrog
+
+Проверим службу и редакцию продукта. Изолированный экземпляр отвечает на порту 8081, веб-интерфейс — на 8082. PostgreSQL хранит данные отдельно от стенда предыдущей лабораторной.
+
+```text
+GET /artifactory/api/system/ping       HTTP 200   OK
+GET /artifactory/api/system/licenses   HTTP 200   JCR Edition
+```
+
+# Загрузка через Artifactory и запуск приложения
+
+## Как настроим JCR
+
+Зададим адрес `http://localhost:8081`. Для публичного пакета GHCR оставим анонимное чтение. В JCR создадим удалённый репозиторий `docker-ghcr` с адресом `https://ghcr.io` и включим его в виртуальный репозиторий `docker`.
+
+![Репозитории Docker в JCR](jcr-repos.png)
+
+## Проверка на порту 8080
+
+Скачаем `latest` через JCR. К этому моменту в `main` уже был коммит `d31e76d`. Запустим скачанный образ без пересборки и сверим ответ с SHA коммита.
+
+```bash
+docker pull --platform linux/amd64 localhost:8081/docker/r0kko/pipeline-lab:latest
+docker compose -f lesson1/docker-compose.deploy.yml \
+  -p ipr-pipeline-deploy15 up -d --pull never --no-build
+```
+
+```text
+curl -fsS http://localhost:8080/health
+{"status":"ok"}
+curl -fsS http://localhost:8080/
+{"service":"demo-app","version":"d31e76dab21f109a140debdc5f67a19efd84514f"}
+```
+
+В выводе `docker compose ps` оставим три столбца. Полная строка и результат сверки с кэшем `docker-ghcr-cache` приведены в `results.txt`.
+
+```text
+SERVICE  STATUS  PORTS
+app  Up 1 second  127.0.0.1:8080->8000/tcp
+```
+
+Манифест в GHCR и копия в кэше JCR совпали по SHA-256. После проверки остановим приложение и освободим порт.
+
+<div><hr></div>
+
 # Занятие 1 — собираем пайплайн вместе с преподавателем
 
 **Что делаем:** проходим всю цепочку от коммита до работающего
