@@ -1,0 +1,37 @@
+diff --git a/app/app.py b/app/app.py
+--- a/app/app.py
++++ b/app/app.py
+@@ -1,6 +1,6 @@
+ import os
+
+-from flask import Flask, jsonify
++from flask import Flask, jsonify, url_for
+
+ APP_VERSION = os.environ.get("APP_VERSION", "dev")
+
+@@ -9,7 +9,7 @@
+
+ @app.get("/")
+ def index():
+-    return jsonify(service="demo-app", version=APP_VERSION)
++    return jsonify(service="demo-app", version=APP_VERSION, health_url=url_for("health"))
+
+
+ @app.get("/health")
+diff --git a/app/tests/test_app.py b/app/tests/test_app.py
+--- a/app/tests/test_app.py
++++ b/app/tests/test_app.py
+@@ -17,6 +17,13 @@
+     assert "version" in payload
+
+
++def test_index_links_to_health():
++    api = client()
++    url = api.get("/").get_json()["health_url"]
++    assert url == "/health"
++    assert api.get(url).get_json() == {"status": "ok"}
++
++
+ def test_health_is_ok():
+     payload = client().get("/health").get_json()
+     assert payload == {"status": "ok"}
