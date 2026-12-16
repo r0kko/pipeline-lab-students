@@ -1,0 +1,286 @@
+Подготовка JCR и проверка исходного образа
+
+$ jf --version
+jf version 2.137.0
+Код возврата: 0
+
+$ jf rt ping --server-id=pipeline-jcr
+OK
+Код возврата: 0
+
+$ jf rt curl -s "/api/repositories?packageType=docker" --server-id=pipeline-jcr | jq -r 'sort_by(.key)[] | [.key,.type] | @tsv'
+docker	VIRTUAL
+docker-ghcr	REMOTE
+docker-release-local	LOCAL
+docker-staging-local	LOCAL
+Код возврата: 0
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:0.1.0
+Name:      ghcr.io/r0kko/pipeline-lab:0.1.0
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+$ jf rt s "docker-ghcr-cache/r0kko/pipeline-lab/0.1.0/manifest.json" --server-id=pipeline-jcr | jq -r '.[] | [.path,.sha256] | @tsv'
+docker-ghcr-cache/r0kko/pipeline-lab/0.1.0/manifest.json	5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+$ docker pull --quiet --platform linux/amd64 localhost:18081/docker/r0kko/pipeline-lab@sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+localhost:18081/docker/r0kko/pipeline-lab@sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+Запуск исходного образа через виртуальный репозиторий docker. Временный контейнер остановлен после проверки.
+
+$ docker run --rm --pull never -d -p 127.0.0.1::8000 --platform linux/amd64 localhost:18081/docker/r0kko/pipeline-lab@sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+06159ace2a446e148f513b6a774d533405224e621e4690e5815e06cdb38ec745
+Код возврата: 0
+
+$ docker port 06159ace2a446e148f513b6a774d533405224e621e4690e5815e06cdb38ec745 8000/tcp
+127.0.0.1:57905
+Код возврата: 0
+
+$ bash lesson2/task06-promotion/smoke.sh 0.1.0 http://127.0.0.1:57905
+curl: (52) Empty reply from server
+{"status":"ok"}
+{"service":"demo-app","version":"0.1.0"}
+Код возврата: 0
+
+При первом запросе контейнер ещё не отвечал. Повторный запрос в smoke.sh прошёл. Проверим в ответе на / название сервиса и версию.
+
+$ docker stop -t 2 06159ace2a446e148f513b6a774d533405224e621e4690e5815e06cdb38ec745
+06159ace2a446e148f513b6a774d533405224e621e4690e5815e06cdb38ec745
+Код возврата: 0
+
+Содержимое локальных репозиториев до публикации
+
+$ jf rt s "docker-staging-local/pipeline-lab/0.1.0/" --server-id=pipeline-jcr
+[]
+Код возврата: 0
+
+$ jf rt s "docker-release-local/pipeline-lab/0.1.0/" --server-id=pipeline-jcr
+[]
+Код возврата: 0
+
+Проверка команды переноса и файла Compose
+
+$ jf rt docker-promote --help
+Выдержка из справки
+jf rt docker-promote [command options] <source docker image> <source repo> <target repo>
+--copy                   [Default: false] If set true, the Docker image is copied to the target repository, otherwise it is moved.
+--server-id              [Optional] Server ID configured using the 'jf config' command.
+--source-tag             [Optional] The tag name to promote.
+--target-tag             [Optional] The target tag to assign the image after promotion.
+Код возврата: 0
+
+$ shellcheck lesson2/task06-promotion/promote.sh lesson2/task06-promotion/deploy.sh lesson2/task06-promotion/smoke.sh
+Код возврата: 0
+
+$ env JCR_HOST=localhost:18081 APP_VERSION=0.1.0 docker compose -f lesson2/task06-promotion/docker-compose.deploy.yml config --images
+localhost:18081/docker-release-local/pipeline-lab:0.1.0
+Код возврата: 0
+
+Перенос образа. Команды scripts/promote.sh и scripts/deploy.sh запустим из корня приложения. Для обоих скриптов используем локальный профиль pipeline-jcr. Учётные данные в журнал не выводим.
+
+$ JCR_HOST=localhost:18081 JFROG_SERVER_ID=pipeline-jcr bash scripts/promote.sh 0.1.0
+Выдержка из вывода. Полные списки файлов запросим отдельно.
+0.1.0: Pulling from docker/r0kko/pipeline-lab
+Digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+0.1.0: digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633 size: 1810
+0.1.0: Pulling from docker-staging-local/pipeline-lab
+Digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+curl: (52) Empty reply from server
+{"status":"ok"}
+{"service":"demo-app","version":"0.1.0"}
+11:45:29 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+11:45:29 [Info] Found 10 artifacts.
+11:45:29 [Info] Found 10 artifacts.
+0.1.0: Pulling from docker-release-local/pipeline-lab
+Digest: sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+staging = release = sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+Команда внутри promote.sh для версии 0.1.0
+jf rt docker-promote pipeline-lab docker-staging-local docker-release-local \
+  --source-tag=0.1.0 --target-tag=0.1.0 --copy=true --server-id=pipeline-jcr
+11:45:29 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+
+$ jf rt s "docker-staging-local/pipeline-lab/0.1.0/" --fail-no-op --server-id=pipeline-jcr | jq -r 'sort_by(.path)[] | [.path,.size,.sha256] | @tsv'
+docker-staging-local/pipeline-lab/0.1.0/manifest.json	1810	5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+docker-staging-local/pipeline-lab/0.1.0/sha256__157713193363ec9ef651719e40e1668e3ec145db3c6bd228f6f3bbdca258e442	159	157713193363ec9ef651719e40e1668e3ec145db3c6bd228f6f3bbdca258e442
+docker-staging-local/pipeline-lab/0.1.0/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233	248	286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233
+docker-staging-local/pipeline-lab/0.1.0/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6	1290225	30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6
+docker-staging-local/pipeline-lab/0.1.0/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861	29842182	40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+docker-staging-local/pipeline-lab/0.1.0/sha256__608ae7808b51f0ceb2585ae3ba44c4e0c72aa356751e19f8826ec17079c7ee47	93	608ae7808b51f0ceb2585ae3ba44c4e0c72aa356751e19f8826ec17079c7ee47
+docker-staging-local/pipeline-lab/0.1.0/sha256__acf46be10b7f5e42afd12500ea9cccd914a01dccfadd192ea72b35423c814237	7256	acf46be10b7f5e42afd12500ea9cccd914a01dccfadd192ea72b35423c814237
+docker-staging-local/pipeline-lab/0.1.0/sha256__d02c0062750edd0f6856dd86dfff271727193644c9ca059b6256af9e445b400a	771	d02c0062750edd0f6856dd86dfff271727193644c9ca059b6256af9e445b400a
+docker-staging-local/pipeline-lab/0.1.0/sha256__e06bbf7aa6046fc5a12a8cb0f0bc9fbcf2b29ac997b05400460647a21f16f16e	4993080	e06bbf7aa6046fc5a12a8cb0f0bc9fbcf2b29ac997b05400460647a21f16f16e
+docker-staging-local/pipeline-lab/0.1.0/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712	12122319	e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+Код возврата: 0
+
+$ jf rt s "docker-release-local/pipeline-lab/0.1.0/" --fail-no-op --server-id=pipeline-jcr | jq -r 'sort_by(.path)[] | [.path,.size,.sha256] | @tsv'
+docker-release-local/pipeline-lab/0.1.0/manifest.json	1810	5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+docker-release-local/pipeline-lab/0.1.0/sha256__157713193363ec9ef651719e40e1668e3ec145db3c6bd228f6f3bbdca258e442	159	157713193363ec9ef651719e40e1668e3ec145db3c6bd228f6f3bbdca258e442
+docker-release-local/pipeline-lab/0.1.0/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233	248	286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233
+docker-release-local/pipeline-lab/0.1.0/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6	1290225	30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6
+docker-release-local/pipeline-lab/0.1.0/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861	29842182	40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+docker-release-local/pipeline-lab/0.1.0/sha256__608ae7808b51f0ceb2585ae3ba44c4e0c72aa356751e19f8826ec17079c7ee47	93	608ae7808b51f0ceb2585ae3ba44c4e0c72aa356751e19f8826ec17079c7ee47
+docker-release-local/pipeline-lab/0.1.0/sha256__acf46be10b7f5e42afd12500ea9cccd914a01dccfadd192ea72b35423c814237	7256	acf46be10b7f5e42afd12500ea9cccd914a01dccfadd192ea72b35423c814237
+docker-release-local/pipeline-lab/0.1.0/sha256__d02c0062750edd0f6856dd86dfff271727193644c9ca059b6256af9e445b400a	771	d02c0062750edd0f6856dd86dfff271727193644c9ca059b6256af9e445b400a
+docker-release-local/pipeline-lab/0.1.0/sha256__e06bbf7aa6046fc5a12a8cb0f0bc9fbcf2b29ac997b05400460647a21f16f16e	4993080	e06bbf7aa6046fc5a12a8cb0f0bc9fbcf2b29ac997b05400460647a21f16f16e
+docker-release-local/pipeline-lab/0.1.0/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712	12122319	e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+Код возврата: 0
+
+После копирования в каждом репозитории по 10 файлов. Совпали имена, размеры и SHA-256. Суммарный размер файлов в каждом репозитории — 48 258 143 байта.
+
+$ jf rt curl -fsS -H "Accept: application/vnd.oci.image.manifest.v1+json" /api/docker/docker-staging-local/v2/pipeline-lab/manifests/0.1.0 --server-id=pipeline-jcr | shasum -a 256
+5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633  -
+Код возврата: 0
+
+$ jf rt curl -fsS -H "Accept: application/vnd.oci.image.manifest.v1+json" /api/docker/docker-release-local/v2/pipeline-lab/manifests/0.1.0 --server-id=pipeline-jcr | shasum -a 256
+5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633  -
+Код возврата: 0
+
+Запуск приложения из release
+
+$ JCR_HOST=localhost:18081 bash scripts/deploy.sh 0.1.0
+ Image localhost:18081/docker-release-local/pipeline-lab:0.1.0 Pulling
+ Image localhost:18081/docker-release-local/pipeline-lab:0.1.0 Pulled
+ Network pipeline-lab_default Creating
+ Network pipeline-lab_default Created
+ Container pipeline-lab-app-1 Creating
+ Container pipeline-lab-app-1 Created
+ Container pipeline-lab-app-1 Starting
+ Container pipeline-lab-app-1 Started
+curl: (52) Empty reply from server
+{"status":"ok"}
+{"service":"demo-app","version":"0.1.0"}
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED        STATUS        PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:0.1.0   "python -m flask --a…"   app       1 second ago   Up 1 second   127.0.0.1:8080->8000/tcp
+Код возврата: 0
+
+При старте обоих контейнеров первый запрос вернул curl (52). Встроенная повторная попытка smoke.sh прошла. Дополнительно проверим работающий контейнер и коды HTTP.
+
+$ docker inspect pipeline-lab-app-1 --format "{{.Config.Image}} {{.State.Status}} {{.RestartCount}}"
+localhost:18081/docker-release-local/pipeline-lab:0.1.0 running 0
+Код возврата: 0
+
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/health
+{"status":"ok"}
+200
+Код возврата: 0
+
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/
+{"service":"demo-app","version":"0.1.0"}
+200
+Код возврата: 0
+
+Проверка в GitHub Actions, прогон № 22
+https://github.com/r0kko/pipeline-lab/commit/d3ec853eb95f8aab477d76eb073cd18cbd9618f5
+https://github.com/r0kko/pipeline-lab/actions/runs/49756940763/job/153282178166
+
+lint-test: success
+All checks passed!
+3 passed in 0.13s
+docker: failure
+local/pipeline-lab:checked (debian 13.8)
+Total: 2 (HIGH: 2, CRITICAL: 0)
+login.defs	CVE-2026-150246	HIGH	1:4.17.4-2	1:4.17.5-0+deb13u1
+passwd	CVE-2026-150246	HIGH	1:4.17.4-2	1:4.17.5-0+deb13u1
+Вход в GHCR, публикацию и smoke пропустили после отказа Trivy.
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:sha-d3ec853eb95f8aab477d76eb073cd18cbd9618f5
+ERROR: ghcr.io/r0kko/pipeline-lab:sha-d3ec853eb95f8aab477d76eb073cd18cbd9618f5: not found
+Код возврата: 1
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:latest
+Name:      ghcr.io/r0kko/pipeline-lab:latest
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:a04cee9781057e0b01db28d633dc08a7e1d38f4e60f27ff64e403d3e7c43df41
+Код возврата: 0
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:sha-b9d29d25fb77098742883e4c11975a63105b91f3
+Name:      ghcr.io/r0kko/pipeline-lab:sha-b9d29d25fb77098742883e4c11975a63105b91f3
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:a04cee9781057e0b01db28d633dc08a7e1d38f4e60f27ff64e403d3e7c43df41
+Код возврата: 0
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:0.1.0
+Name:      ghcr.io/r0kko/pipeline-lab:0.1.0
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+Локальная проверка исправления без публикации
+
+В копии приложения добавим login.defs и passwd в список пакетов для apt-get install --only-upgrade. Соберём образ linux/amd64 без присвоения тегов. Для smoke-теста передадим SHA проверяемого коммита через APP_VERSION.
+
+Базовый образ python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+Trivy 0.77.0, сканер vuln, уровни CRITICAL,HIGH, --ignore-unfixed, тот же файл .trivyignore. Для обеих проверок используем одну базу Trivy.
+Образ latest до прогона № 23: HIGH 2, CRITICAL 0. Код возврата: 1.
+Локальная сборка после обновления: HIGH 0, CRITICAL 0. Код возврата: 0.
+Digest локальной сборки: sha256:61f95e40195932d39d8a903285272a8a8ee1c3d1153b0641b518ccc8fad55e96
+
+Вывод dpkg-query -W login.defs passwd
+login.defs	1:4.17.5-0+deb13u1
+passwd	1:4.17.5-0+deb13u1
+
+Вывод scripts/smoke.sh
+{"status":"ok"}
+{"service":"demo-app","version":"d3ec853eb95f8aab477d76eb073cd18cbd9618f5"}
+Код возврата: 0
+
+Повторная проверка в GitHub Actions, прогон № 23
+https://github.com/r0kko/pipeline-lab/commit/ae2e5ec3b9b28ced8283c30fb0f62a03e3722036
+https://github.com/r0kko/pipeline-lab/actions/runs/49758804039
+
+Обновим login.defs и passwd в app/Dockerfile. Фильтры Trivy и файл .trivyignore оставим без изменений.
+
+lint-test — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49758804039/job/153288262658
+Выдержка из журнала
+All checks passed!
+============================== 3 passed in 0.11s ===============================
+
+docker — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49758804039/job/153288362709
+Выдержка из журнала
+#8 3.317 Setting up login.defs (1:4.17.5-0+deb13u1) ...
+#8 3.413 Setting up passwd (1:4.17.5-0+deb13u1) ...
+│                                    Target                                    │    Type    │ Vulnerabilities │
+│ local/pipeline-lab:checked (debian 13.8)                                     │   debian   │        0        │
+CHECKED_DIGEST: sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+DIGEST: sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+
+smoke — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49758804039/job/153289132199
+Выдержка из журнала
+DIGEST: sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+Digest: sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:sha-ae2e5ec3b9b28ced8283c30fb0f62a03e3722036
+{"status":"ok"}
+{"service":"demo-app","version":"ae2e5ec3b9b28ced8283c30fb0f62a03e3722036"}
+
+Проверка тегов в GHCR после прогона № 23
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:sha-ae2e5ec3b9b28ced8283c30fb0f62a03e3722036
+Name:      ghcr.io/r0kko/pipeline-lab:sha-ae2e5ec3b9b28ced8283c30fb0f62a03e3722036
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+Код возврата: 0
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:latest
+Name:      ghcr.io/r0kko/pipeline-lab:latest
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:8548396c3fd94e7167093d3359586726170000eb7317d23cc9ee99826a39fecf
+Код возврата: 0
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:0.1.0
+Name:      ghcr.io/r0kko/pipeline-lab:0.1.0
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:5c1119d5c3b398de7f7372384605a299c42bb6b9963caca60ccca2ddf28a7633
+Код возврата: 0
+
+По каждому тегу сверим SHA-256 исходного манифеста с digest из реестра. У latest и тега с SHA коммита один манифест. Его digest совпал с digest проверенной сборки, публикации и образа из smoke-теста. Версия 0.1.0 сохранила исходный digest.
+
+Версия из конфигурации опубликованного образа linux/amd64
+APP_VERSION=ae2e5ec3b9b28ced8283c30fb0f62a03e3722036
