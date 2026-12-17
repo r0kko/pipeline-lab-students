@@ -1,0 +1,327 @@
+Запуск из корня pipeline-lab. Версии образов указываем без префикса v.
+
+$ git ls-files .github/workflows
+.github/workflows/ci.yml
+
+$ cat .trivyignore
+# Обновим glibc, OpenSSL и zstd в Dockerfile. Исключений по CVE нет.
+# При смене базового образа повторим проверку без фильтра.
+
+$ actionlint -no-color .github/workflows/ci.yml
+Код возврата: 0
+
+$ git tag v1.0.0 bec703b02fba5bd25ceb6b21c21175e95836755a
+$ git push origin refs/tags/v1.0.0
+ * [new tag]         v1.0.0 -> v1.0.0
+
+$ git ls-remote origin refs/heads/main 'refs/tags/*'
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/heads/main
+d31e76dab21f109a140debdc5f67a19efd84514f	refs/tags/v0.1.0
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/tags/v0.2.0
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/tags/v1.0.0
+
+Запуск № 24 (main)
+https://github.com/r0kko/pipeline-lab/actions/runs/49808271624
+Коммит bec703b02fba5bd25ceb6b21c21175e95836755a
+Выдержки из журналов GitHub Actions
+
+lint-test — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49808271624/job/153458169991
+All checks passed!
+============================== 4 passed in 0.14s ===============================
+
+docker — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49808271624/job/153458373499
+Проверить образ в Trivy — success
+│                                    Target                                    │    Type    │ Vulnerabilities │
+│ local/pipeline-lab:checked (debian 13.8)                                     │   debian   │        0        │
+CHECKED_DIGEST: sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+DIGEST: sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+
+smoke — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49808271624/job/153458950617
+DIGEST: sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+Digest: sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:sha-bec703b02fba5bd25ceb6b21c21175e95836755a
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"bec703b02fba5bd25ceb6b21c21175e95836755a"}
+
+Запуск № 26 (v1.0.0)
+https://github.com/r0kko/pipeline-lab/actions/runs/49898502538
+Коммит bec703b02fba5bd25ceb6b21c21175e95836755a
+Выдержки из журналов GitHub Actions
+
+lint-test — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49898502538/job/154136981087
+All checks passed!
+============================== 4 passed in 0.11s ===============================
+
+docker — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49898502538/job/154136979348
+Проверить образ в Trivy — success
+CHECKED_DIGEST: sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+DIGEST: sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+smoke — success
+https://github.com/r0kko/pipeline-lab/actions/runs/49898502538/job/154137603561
+DIGEST: sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+Digest: sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:1.0.0
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+
+GHCR. Сверим SHA-256 исходных манифестов с результатом сборки и smoke-теста.
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:sha-bec703b02fba5bd25ceb6b21c21175e95836755a
+Name:      ghcr.io/r0kko/pipeline-lab:sha-bec703b02fba5bd25ceb6b21c21175e95836755a
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:latest
+Name:      ghcr.io/r0kko/pipeline-lab:latest
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:1.0.0
+Name:      ghcr.io/r0kko/pipeline-lab:1.0.0
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ export JCR_HOST=localhost:18081 JFROG_SERVER_ID=pipeline-jcr
+$ jf rt ping --server-id=pipeline-jcr
+OK
+
+Запуск в staging и копирование в release. Выдержки из вывода скрипта.
+$ bash scripts/promote.sh 1.0.0
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+10:50:47 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+10:50:47 [Info] Found 11 artifacts.
+10:50:47 [Info] Found 11 artifacts.
+staging = release = sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ jf rt s "docker-ghcr-cache/r0kko/pipeline-lab/1.0.0/manifest.json" --server-id=pipeline-jcr
+docker-ghcr-cache/r0kko/pipeline-lab/1.0.0/manifest.json  d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+Сравнение staging и release. Для каждого репозитория запросим список файлов.
+$ jf rt s "docker-staging-local/pipeline-lab/1.0.0/" --server-id=pipeline-jcr
+$ jf rt s "docker-release-local/pipeline-lab/1.0.0/" --server-id=pipeline-jcr
+Совпали все 11 имён, размеры и SHA-256. Приведём один список.
+Файл	Размер, байт	SHA-256
+manifest.json	2004	d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+sha256__0170476cd567b410d21db8edb0fe36a0b9a635c928d2936292598ba1b466310b	158	0170476cd567b410d21db8edb0fe36a0b9a635c928d2936292598ba1b466310b
+sha256__069d10deea9d08b8727bc2690392048f2991a9020ec3d45627ff41415e3722fd	93	069d10deea9d08b8727bc2690392048f2991a9020ec3d45627ff41415e3722fd
+sha256__15702327c81e58a6dc89a88b9a3b77acaba1b540b47fcb523cbb2768f094af35	1054	15702327c81e58a6dc89a88b9a3b77acaba1b540b47fcb523cbb2768f094af35
+sha256__1c2fdef3b07ce7fdf60ec8142fc486680236abc4f93e91629b9edf97f6c5a80c	10947145	1c2fdef3b07ce7fdf60ec8142fc486680236abc4f93e91629b9edf97f6c5a80c
+sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233	248	286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233
+sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6	1290225	30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6
+sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861	29842182	40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+sha256__a9e4c72c106087fa8cf4a121e8f81159e073ef42b90a13945a7f1ed8ac7b51c5	4993052	a9e4c72c106087fa8cf4a121e8f81159e073ef42b90a13945a7f1ed8ac7b51c5
+sha256__b0df91201c9530af7879514f807daaab558029af2cb3614c6377e86ae7296b16	7665	b0df91201c9530af7879514f807daaab558029af2cb3614c6377e86ae7296b16
+sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712	12122319	e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+
+Проверка манифеста в GHCR, кэше JCR, staging и release
+sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ bash scripts/deploy.sh 1.0.0
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+
+$ APP_VERSION=1.0.0 docker compose -p pipeline-lab -f docker-compose.deploy.yml ps
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED         STATUS        PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:1.0.0   "python -m flask --a…"   app       5 seconds ago   Up 1 second   127.0.0.1:8080->8000/tcp
+
+$ docker inspect --format '{{.Config.Image}} {{.State.Running}} {{.Image}}' pipeline-lab-app-1
+localhost:18081/docker-release-local/pipeline-lab:1.0.0 true sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ docker inspect --format '{{.RestartCount}}' pipeline-lab-app-1
+0
+
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/health
+{"status":"ok"}
+200
+
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+200
+
+$ bash -n ../pipeline-lab-students/lesson2/task08-full-cycle/rollback.sh
+Код возврата: 0
+$ shellcheck ../pipeline-lab-students/lesson2/task08-full-cycle/rollback.sh
+Код возврата: 0
+
+Исходное состояние перед выпуском 1.0.1
+$ APP_VERSION=1.0.0 docker compose -p pipeline-lab -f docker-compose.deploy.yml ps
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED       STATUS       PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:1.0.0   "python -m flask --a…"   app       2 hours ago   Up 2 hours   127.0.0.1:8080->8000/tcp
+$ docker inspect --format '{{.Id}} {{.Config.Image}} {{.State.Running}} {{.Image}} {{.RestartCount}}' pipeline-lab-app-1
+88a9f0efb613052c1154140aa6a7323e96ea17f023bcb5e6e3977fc9cae059a4 localhost:18081/docker-release-local/pipeline-lab:1.0.0 true sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5 0
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/health
+{"status":"ok"}
+200
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+200
+
+$ original=$(docker inspect --format '{{.Image}}' pipeline-lab-app-1)
+sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ git tag v1.0.1 v1.0.0
+$ git push origin refs/tags/v1.0.1
+ * [new tag]         v1.0.1 -> v1.0.1
+
+$ git ls-remote origin refs/heads/main 'refs/tags/*'
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/heads/main
+d31e76dab21f109a140debdc5f67a19efd84514f	refs/tags/v0.1.0
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/tags/v0.2.0
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/tags/v1.0.0
+bec703b02fba5bd25ceb6b21c21175e95836755a	refs/tags/v1.0.1
+
+Запуск № 27 (v1.0.1)
+https://github.com/r0kko/pipeline-lab/actions/runs/50022582123
+Коммит bec703b02fba5bd25ceb6b21c21175e95836755a
+Выдержки из журналов GitHub Actions
+
+lint-test — success
+https://github.com/r0kko/pipeline-lab/actions/runs/50022582123/job/154199545472
+All checks passed!
+============================== 4 passed in 0.09s ===============================
+
+docker — success
+https://github.com/r0kko/pipeline-lab/actions/runs/50022582123/job/154199655539
+Проверить образ в Trivy — success
+CHECKED_DIGEST: sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+DIGEST: sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+
+smoke — success
+https://github.com/r0kko/pipeline-lab/actions/runs/50022582123/job/154200156743
+DIGEST: sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+Digest: sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+Status: Downloaded newer image for ghcr.io/r0kko/pipeline-lab:1.0.1
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.1"}
+
+После публикации сверим манифесты с SHA-256 в GHCR. Теги ветки и 1.0.0 сохранили прежние значения.
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:sha-bec703b02fba5bd25ceb6b21c21175e95836755a
+Name:      ghcr.io/r0kko/pipeline-lab:sha-bec703b02fba5bd25ceb6b21c21175e95836755a
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:latest
+Name:      ghcr.io/r0kko/pipeline-lab:latest
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:36d5aaa67aef0bfa2ddf88b89993ecfc9651d3603ed608018eaf5721810d28f1
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:1.0.0
+Name:      ghcr.io/r0kko/pipeline-lab:1.0.0
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+
+$ docker buildx imagetools inspect ghcr.io/r0kko/pipeline-lab:1.0.1
+Name:      ghcr.io/r0kko/pipeline-lab:1.0.1
+MediaType: application/vnd.oci.image.manifest.v1+json
+Digest:    sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+
+Запуск в staging и копирование в release. Выдержки из вывода скрипта.
+$ bash scripts/promote.sh 1.0.1
+1.0.1: digest: sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414 size: 2004
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.1"}
+12:40:18 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+12:40:18 [Info] Found 11 artifacts.
+12:40:18 [Info] Found 11 artifacts.
+staging = release = sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+
+$ jf rt s "docker-ghcr-cache/r0kko/pipeline-lab/1.0.1/manifest.json" --server-id=pipeline-jcr
+docker-ghcr-cache/r0kko/pipeline-lab/1.0.1/manifest.json  c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+
+Сравнение staging и release
+$ jf rt s "docker-staging-local/pipeline-lab/1.0.1/" --server-id=pipeline-jcr
+$ jf rt s "docker-release-local/pipeline-lab/1.0.1/" --server-id=pipeline-jcr
+Совпали все 11 имён, размеры и SHA-256. Приведём один список.
+Файл	Размер, байт	SHA-256
+manifest.json	2004	c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+sha256__0170476cd567b410d21db8edb0fe36a0b9a635c928d2936292598ba1b466310b	158	0170476cd567b410d21db8edb0fe36a0b9a635c928d2936292598ba1b466310b
+sha256__069d10deea9d08b8727bc2690392048f2991a9020ec3d45627ff41415e3722fd	93	069d10deea9d08b8727bc2690392048f2991a9020ec3d45627ff41415e3722fd
+sha256__15702327c81e58a6dc89a88b9a3b77acaba1b540b47fcb523cbb2768f094af35	1054	15702327c81e58a6dc89a88b9a3b77acaba1b540b47fcb523cbb2768f094af35
+sha256__1c2fdef3b07ce7fdf60ec8142fc486680236abc4f93e91629b9edf97f6c5a80c	10947145	1c2fdef3b07ce7fdf60ec8142fc486680236abc4f93e91629b9edf97f6c5a80c
+sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233	248	286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233
+sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6	1290225	30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6
+sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861	29842182	40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+sha256__a31f7d69f99f49050318d200d5ce7d98b3e5b4cd7334367f4e82f035d9745a00	7665	a31f7d69f99f49050318d200d5ce7d98b3e5b4cd7334367f4e82f035d9745a00
+sha256__a9e4c72c106087fa8cf4a121e8f81159e073ef42b90a13945a7f1ed8ac7b51c5	4993052	a9e4c72c106087fa8cf4a121e8f81159e073ef42b90a13945a7f1ed8ac7b51c5
+sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712	12122319	e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+
+Манифест версии 1.0.1 в GHCR, кэше JCR, staging и release
+sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414
+
+Файл развёртывания и результаты проверки обоих тегов
+cat docker-compose.deploy.yml
+services:
+  app:
+    image: ${JCR_HOST:-localhost:8081}/docker-release-local/pipeline-lab:${APP_VERSION:?Set APP_VERSION}
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8080:8000"
+    restart: unless-stopped
+export JCR_HOST=localhost:18081
+APP_VERSION=1.0.0 docker compose -p pipeline-lab -f docker-compose.deploy.yml config --images
+localhost:18081/docker-release-local/pipeline-lab:1.0.0
+APP_VERSION=1.0.1 docker compose -p pipeline-lab -f docker-compose.deploy.yml config --images
+localhost:18081/docker-release-local/pipeline-lab:1.0.1
+
+$ bash scripts/deploy.sh 1.0.1
+ Image localhost:18081/docker-release-local/pipeline-lab:1.0.1 Pulling
+ Image localhost:18081/docker-release-local/pipeline-lab:1.0.1 Pulled
+ Container pipeline-lab-app-1 Recreate
+ Container pipeline-lab-app-1 Recreated
+ Container pipeline-lab-app-1 Starting
+ Container pipeline-lab-app-1 Started
+curl: (52) Empty reply from server
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.1"}
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED         STATUS        PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:1.0.1   "python -m flask --a…"   app       5 seconds ago   Up 1 second   127.0.0.1:8080->8000/tcp
+
+Проверка 1.0.1 на порту 8080
+$ APP_VERSION=1.0.1 docker compose -p pipeline-lab -f docker-compose.deploy.yml ps
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED         STATUS        PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:1.0.1   "python -m flask --a…"   app       5 seconds ago   Up 1 second   127.0.0.1:8080->8000/tcp
+$ docker inspect --format '{{.Id}} {{.Config.Image}} {{.State.Running}} {{.Image}} {{.RestartCount}}' pipeline-lab-app-1
+a3e8090a9fc4b0b910cca922fa3ed8e07ac864d914ba45aafc943b5815c505c7 localhost:18081/docker-release-local/pipeline-lab:1.0.1 true sha256:c0ddbc30e2387606322d9955d6a5088ae14d2ef9e4658de6ca0d333f3d161414 0
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/health
+{"status":"ok"}
+200
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/
+{"health_url":"/health","service":"demo-app","version":"1.0.1"}
+200
+
+Откат через Compose без сборки и скачивания. Стандартный вывод скрипта.
+$ bash ../pipeline-lab-students/lesson2/task08-full-cycle/rollback.sh "$original"
+Перед откатом
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.1"}
+После отката
+{"status":"ok"}
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+Восстановлен localhost:18081/docker-release-local/pipeline-lab:1.0.0
+ID образа: sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5
+Откат, мс: 4749
+
+Проверка 1.0.0 после отката
+$ APP_VERSION=1.0.0 docker compose -p pipeline-lab -f docker-compose.deploy.yml ps
+NAME                 IMAGE                                                     COMMAND                  SERVICE   CREATED         STATUS        PORTS
+pipeline-lab-app-1   localhost:18081/docker-release-local/pipeline-lab:1.0.0   "python -m flask --a…"   app       5 seconds ago   Up 1 second   127.0.0.1:8080->8000/tcp
+$ docker inspect --format '{{.Id}} {{.Config.Image}} {{.State.Running}} {{.Image}} {{.RestartCount}}' pipeline-lab-app-1
+1bcc4b4a8ec97d122de73e73450a730eef66ea580fb622976aa0dfd09a9fcedd localhost:18081/docker-release-local/pipeline-lab:1.0.0 true sha256:d17bf7b85825e2253b9f0a5c7b8ad42aa5974d02f67761d59e4e97aa47e431e5 0
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/health
+{"status":"ok"}
+200
+$ curl -fsS -w '%{http_code}' http://127.0.0.1:8080/
+{"health_url":"/health","service":"demo-app","version":"1.0.0"}
+200
+
+При запуске контейнеров первый запрос иногда получал пустой ответ. Скрипт smoke.sh повторил запрос после запуска Flask. Проверки /health и / завершились с HTTP 200.
+
+По монотонным часам от начала проверки 1.0.1 до подтверждения ID и ответов 1.0.0 прошло 4749 мс. Весь вызов скрипта с запуском Bash и выходом занял 4774 мс. Оба значения меньше 60 000 мс. У контейнера новый ID, у образа тот же ID, что до обновления.
